@@ -25,11 +25,6 @@ import Foundation
 struct EntryLog {
     typealias Entry = ActivityFeed.Entry
 
-    struct ItemKey: Hashable {
-        let folder: String
-        let path: String
-    }
-
     private struct ItemIndex: Equatable {
         var newestID: UUID
         var deliveredTo: Set<String> = []
@@ -45,7 +40,7 @@ struct EntryLog {
     private var head = 0
     /// File rows only (non-empty path): the newest row per item and the
     /// current episode's delivered parties.
-    private var items: [ItemKey: ItemIndex] = [:]
+    private var items: [FolderItem: ItemIndex] = [:]
 
     init(capacity: Int) {
         self.capacity = capacity
@@ -69,13 +64,13 @@ struct EntryLog {
     subscript(id: UUID) -> Entry? { rows[id] }
 
     /// The newest row for an item, if any of its rows are still in the window.
-    func newest(for key: ItemKey) -> Entry? {
+    func newest(for key: FolderItem) -> Entry? {
         items[key].flatMap { rows[$0.newestID] }
     }
 
     /// Whether the item's CURRENT episode already has a delivered row for
     /// this party.
-    func isDelivered(_ key: ItemKey, to party: String) -> Bool {
+    func isDelivered(_ key: FolderItem, to party: String) -> Bool {
         items[key]?.deliveredTo.contains(party) ?? false
     }
 
@@ -84,7 +79,7 @@ struct EntryLog {
         rows[entry.id] = entry
         order.append(entry.id)
         if !entry.path.isEmpty {
-            let key = ItemKey(folder: entry.folderID, path: entry.path)
+            let key = FolderItem(folder: entry.folderID, path: entry.path)
             var index = items[key] ?? ItemIndex(newestID: entry.id)
             index.newestID = entry.id
             switch entry.kind {
@@ -146,7 +141,7 @@ struct EntryLog {
 
     private mutating func forgetIfNewest(_ entry: Entry) {
         guard !entry.path.isEmpty else { return }
-        let key = ItemKey(folder: entry.folderID, path: entry.path)
+        let key = FolderItem(folder: entry.folderID, path: entry.path)
         if items[key]?.newestID == entry.id { items[key] = nil }
     }
 }

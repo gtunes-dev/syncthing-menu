@@ -85,11 +85,13 @@ import Foundation
 /// appearances log sending entries (create-on-mention — any path the feed
 /// hears about gets an entry, witnessed detect or not), disappearances mean
 /// the transfer ended — completion is then confirmed, never assumed, by one
-/// bounded `/rest/db/file` availability read. Boundaries, all upstream:
-/// single-block files (< ~128 KiB) never appear in progress reports, and
-/// sub-5s transfers fall between ticks — those confirm via remoteneed,
-/// catch-up, or the sweep instead. The Detected and Delivered rows are exact
-/// per file; Sending is the best-effort middle.
+/// bounded `/rest/db/file` availability read. Boundaries, all upstream: a
+/// peer reports only files of more than `tempIndexMinBlocks` blocks (ITS
+/// setting, default 10 — about 1.25 MiB at the minimum 128 KiB block size;
+/// corrected 2026-09-25 from "single-block files", read in
+/// `progressemitter.go`), and sub-5s transfers fall between ticks — those
+/// confirm via remoteneed, catch-up, or the sweep instead. The Detected and
+/// Delivered rows are exact per file; Sending is the best-effort middle.
 ///
 /// **Delivery to ≥1 device closes a loop** (decided 2026-08-17 after a full
 /// case enumeration — do not reopen without new evidence): a Detected entry
@@ -413,8 +415,6 @@ final class ActivityFeed: ObservableObject {
         }
     }
 
-    typealias ItemKey = EntryLog.ItemKey
-
     // MARK: - Published state & tuning
 
     /// Newest first: the display's snapshot of the log, rebuilt at each
@@ -559,7 +559,7 @@ final class ActivityFeed: ObservableObject {
     /// folder are cleared at its next index event, so a marker never
     /// outlives one index cycle and a genuinely new later change always
     /// logs.
-    private var recoveredDetections: Set<ItemKey> = []
+    private var recoveredDetections: Set<FolderItem> = []
     /// Folders currently in a syncing state per StateChanged (not seeded):
     /// the backstop stands down for them.
     private var syncingFolders: Set<String> = []
@@ -772,7 +772,7 @@ final class ActivityFeed: ObservableObject {
         var log: EntryLog
         /// Downloading entries created in THIS batch, so a finish arriving
         /// moments later collapses with its start (same-batch collapse).
-        var startedThisBatch: [ItemKey: UUID] = [:]
+        var startedThisBatch: [FolderItem: UUID] = [:]
         /// (folder, device) pairs whose FolderCompletion moved this batch —
         /// the remoteneed confirmation cue, deduped per batch.
         var deliveryTriggers: [TransferKey: Date] = [:]
@@ -936,7 +936,7 @@ final class ActivityFeed: ObservableObject {
 
         guard let folder = event.folder, let path = event.path else { return }
         let label = event.label ?? folderLabel(for: folder)
-        let key = ItemKey(folder: folder, path: path)
+        let key = FolderItem(folder: folder, path: path)
         let isDelete = event.action == "delete" || event.action == "deleted"
         let operation: Entry.Operation = isDelete ? .deleted : .modified
         let itemType = Entry.ItemType(apiType: event.itemKind)
@@ -1144,7 +1144,7 @@ final class ActivityFeed: ObservableObject {
                                    to context: inout BatchContext) {
         let label = folderLabel(for: folder)
         for path in paths.sorted().reversed() {
-            let key = ItemKey(folder: folder, path: path)
+            let key = FolderItem(folder: folder, path: path)
             if let newest = context.log.newest(for: key), newest.kind == .detected { continue }
             context.log.append(Entry(time: time, kind: .detected, folderID: folder,
                                      folderLabel: label, path: path,
@@ -1367,7 +1367,7 @@ final class ActivityFeed: ObservableObject {
                                  operation: Entry.Operation,
                                  itemType: Entry.ItemType? = nil, party: String,
                                  time: Date, into log: inout EntryLog) {
-        let key = ItemKey(folder: folder, path: path)
+        let key = FolderItem(folder: folder, path: path)
         guard !log.isDelivered(key, to: party) else { return }
         log.append(Entry(time: time, kind: .delivered, folderID: folder,
                          folderLabel: folderLabel(for: folder), path: path,

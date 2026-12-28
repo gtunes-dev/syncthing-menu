@@ -45,7 +45,7 @@ struct EntryLogTests {
     /// "already delivered to X in this episode?" is per (item, party).
     @Test func deliveredPartiesTrackTheCurrentEpisode() {
         var log = EntryLog(capacity: 50)
-        let key = EntryLog.ItemKey(folder: "f", path: "x")
+        let key = FolderItem(folder: "f", path: "x")
         log.append(row(.detected, "x"))
         #expect(!log.isDelivered(key, to: "Laptop"))
         log.append(row(.delivered, "x", party: "Laptop"))
@@ -61,7 +61,7 @@ struct EntryLogTests {
     /// enriches in place; non-item rows (empty path) never index.
     @Test func removeAndUpdateKeepTheIndexHonest() {
         var log = EntryLog(capacity: 50)
-        let key = EntryLog.ItemKey(folder: "f", path: "x")
+        let key = FolderItem(folder: "f", path: "x")
         let start = row(.downloading, "x")
         log.append(start)
         log.remove(id: start.id)
@@ -89,7 +89,7 @@ struct EntryLogTests {
     /// row with delivered parties forgets those too.
     @Test func removingNonNewestKeepsTheIndex() {
         var log = EntryLog(capacity: 3)
-        let key = EntryLog.ItemKey(folder: "f", path: "x")
+        let key = FolderItem(folder: "f", path: "x")
         let first = row(.detected, "x")
         let second = row(.sending, "x", party: "Laptop")
         log.append(first)

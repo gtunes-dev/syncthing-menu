@@ -365,11 +365,19 @@ struct SyncthingAPI: Equatable {
     /// history), and event `id`s are per-subscription (the daemon-wide sequence
     /// is `globalID`, which we don't use). `limit=N` returns the newest N.
     func events(since: Int, types: [String], timeout: Int, limit: Int? = nil) async throws -> [Event] {
+        try await fetchEvents(Event.self, types: types, since: since, timeout: timeout, limit: limit)
+    }
+
+    /// The one long-poll request behind every stream: the filter (`types`)
+    /// defines the server-side subscription; `E` is the stream's decoded
+    /// shape.
+    private func fetchEvents<E: Decodable>(_ shape: E.Type, types: [String], since: Int,
+                                           timeout: Int, limit: Int?) async throws -> [E] {
         var query = "since=\(since)&timeout=\(timeout)&events=\(types.joined(separator: ","))"
         if let limit { query += "&limit=\(limit)" }
         let data = try await send("/rest/events?\(query)", method: "GET",
                                   timeoutInterval: TimeInterval(timeout + 10))
-        return try JSONDecoder().decode([Event].self, from: data)
+        return try JSONDecoder().decode([E].self, from: data)
     }
 
     /// One event from the activity stream (`ActivityFeed`), decoded to a
@@ -508,11 +516,8 @@ struct SyncthingAPI: Equatable {
                                      "StateChanged", "FolderWatchStateChanged"]
 
     func activityEvents(since: Int, timeout: Int, limit: Int? = nil) async throws -> [ActivityEvent] {
-        var query = "since=\(since)&timeout=\(timeout)&events=\(Self.activityEventTypes.joined(separator: ","))"
-        if let limit { query += "&limit=\(limit)" }
-        let data = try await send("/rest/events?\(query)", method: "GET",
-                                  timeoutInterval: TimeInterval(timeout + 10))
-        return try JSONDecoder().decode([ActivityEvent].self, from: data)
+        try await fetchEvents(ActivityEvent.self, types: Self.activityEventTypes,
+                              since: since, timeout: timeout, limit: limit)
     }
 
     /// One device's sync position for one folder, computed from OUR index —
