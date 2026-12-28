@@ -52,6 +52,7 @@ final class FakeSyncthingServer {
     private var _devices: [Device] = []
     private var _folders: [Folder] = []
     private var _failNextRequests = 0
+    private var _progressUpdateIntervalS = 5
     private var _recordedAutoUpgradeIntervals: [Int] = []
 
     private var events: [(id: Int, json: [String: Any])] = []
@@ -117,6 +118,13 @@ final class FakeSyncthingServer {
     var longPollCap: TimeInterval {
         get { queue.sync { _longPollCap } }
         set { queue.sync { _longPollCap = newValue } }
+    }
+
+    /// `progressUpdateIntervalS` as /rest/config/options reports it (the
+    /// daemon's default 5; ≤ 0 = download progress reporting disabled).
+    var progressUpdateIntervalS: Int {
+        get { queue.sync { _progressUpdateIntervalS } }
+        set { queue.sync { _progressUpdateIntervalS = newValue } }
     }
 
     /// Fail this many upcoming requests with a 500 (any endpoint), then recover.
@@ -198,6 +206,15 @@ final class FakeSyncthingServer {
     /// Script which devices already have the file (db/file `availability`).
     func setFileAvailability(folder: String, path: String, devices: [String]) {
         queue.sync { _fileAvailability["\(folder)|\(path)"] = devices }
+    }
+
+    /// Scripted /rest/db/file block counts (the global entry's
+    /// `numBlocks`), keyed by "folder|path".
+    private var _fileBlockCounts: [String: Int] = [:]
+
+    /// Script how many blocks the file's global version has.
+    func setFileBlockCount(folder: String, path: String, blocks: Int) {
+        queue.sync { _fileBlockCounts["\(folder)|\(path)"] = blocks }
     }
 
     /// Script the need list one remoteneed query returns. `perpage` echoes in
@@ -391,7 +408,8 @@ final class FakeSyncthingServer {
             send(["myID": _myID], on: connection)
         case ("GET", "/rest/config/options"):
             send(["releasesURL": "https://upgrades.syncthing.net/meta.json",
-                  "upgradeToPreReleases": false], on: connection)
+                  "upgradeToPreReleases": false,
+                  "progressUpdateIntervalS": _progressUpdateIntervalS], on: connection)
         case ("PATCH", "/rest/config/options"):
             if let hours = request.json?["autoUpgradeIntervalH"] as? Int {
                 _recordedAutoUpgradeIntervals.append(hours)
@@ -480,14 +498,18 @@ final class FakeSyncthingServer {
             }
             let author = _fileAuthors["\(folder)|\(file)"]
             let availability = _fileAvailability["\(folder)|\(file)"]
-            guard author != nil || availability != nil else {
+            let blockCount = _fileBlockCounts["\(folder)|\(file)"]
+            guard author != nil || availability != nil || blockCount != nil else {
                 send(["error": "no such object"], status: 404, on: connection)
                 return
             }
             var payload: [String: Any] = [
                 "availability": (availability ?? []).map { ["id": $0, "fromTemporary": false] }
             ]
-            if let author { payload["global"] = ["modifiedBy": author] }
+            var global: [String: Any] = [:]
+            if let author { global["modifiedBy"] = author }
+            if let blockCount { global["numBlocks"] = blockCount }
+            if !global.isEmpty { payload["global"] = global }
             send(payload, on: connection)
         case ("GET", "/rest/db/remoteneed"):
             guard let folder = query["folder"], let device = query["device"],

@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindowController: SettingsWindowController?
     private var aboutWindowController: AboutWindowController?
     private var activityWindowController: ActivityWindowController?
+    private var transfersPanelController: TransfersPanelController?
     private let loginItem = LoginItemController()
     /// Folders blocked on permissions, shared with the Settings UI (the FDA
     /// section's alert state). Fed from the monitor's snapshot below.
@@ -42,6 +43,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Per-file change feed for the Activity window. Polls only while that
     /// window is visible.
     private let activityFeed = ActivityFeed()
+    /// Live transfers for the Transfers panel. Streams only while that panel
+    /// is open.
+    private let transferMonitor = TransferMonitor()
     /// The canonical status presentation model — the menu-bar controller and
     /// the Activity window both render from it. Recomputed from the process
     /// state + monitor snapshot (`pushStatus`).
@@ -90,12 +94,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         activityWindowController = activityController
 
+        let transfersController = TransfersPanelController(monitor: transferMonitor)
+        transfersController.onVisibilityChange = { [weak self] visible in
+            self?.transferMonitor.setWanted(visible)
+        }
+        transfersPanelController = transfersController
+
         let controller = StatusItemController(
             status: syncthingStatus,
             onOpenSettings: { settingsController.show() },
             onAbout: { aboutController.show() }
         )
         controller.onOpenActivity = { reset in activityController.show(reset: reset) }
+        controller.onOpenTransfers = { transfersController.show() }
         controller.onStartSyncthing = { [weak self] in self?.launchDaemon() }
         // Daemon verbs: fire the call; the resulting state comes back through
         // the monitor's event stream (within milliseconds), so nothing is
@@ -316,6 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // doesn't reset an in-flight install or re-trigger checks.
             syncthingMonitor.connect(api: api)
             activityFeed.connect(api: api)
+            transferMonitor.connect(api: api)
             if api != lastPublishedAPI {
                 lastPublishedAPI = api
                 if activeMode == .managed {
@@ -332,6 +344,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             lastPublishedAPI = nil
             syncthingMonitor.disconnect()
             activityFeed.disconnect()
+            transferMonitor.disconnect()
             syncthingUpdateSource.sessionChanged(api: nil)
             statusItemController?.update(webUIURL: nil)
             syncthingStatus.update(selfManagedDaemonVersion: nil)

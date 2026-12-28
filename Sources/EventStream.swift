@@ -8,11 +8,13 @@ protocol StreamedEvent {
 
 extension SyncthingAPI.Event: StreamedEvent {}
 extension SyncthingAPI.ActivityEvent: StreamedEvent {}
+extension SyncthingAPI.TransferEvent: StreamedEvent {}
 
-/// The long-poll engine shared by `SyncthingMonitor` and `ActivityFeed`:
-/// one parked `GET /rest/events` connection with push semantics — the request
-/// blocks server-side until a matching event occurs or the server-side timeout
-/// lapses (an empty batch), and is immediately re-issued. Idle cost is one
+/// The long-poll engine shared by `SyncthingMonitor`, `ActivityFeed`, and
+/// `TransferMonitor`: one parked `GET /rest/events` connection with push
+/// semantics — the request blocks server-side until a matching event occurs
+/// or the server-side timeout lapses (an empty batch), and is immediately
+/// re-issued. Idle cost is one
 /// trivial localhost round-trip per ~50s; no timers, no busy polling. This is
 /// the same mechanism Syncthing's own web GUI uses.
 ///

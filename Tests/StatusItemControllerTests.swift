@@ -194,4 +194,19 @@ struct StatusItemControllerTests {
         #expect(controller.foldersMenu.items[0] === rescanAll)
         #expect(controller.devicesMenu.items[0] === pauseAll)
     }
+
+    /// Transfers… sits right after the Activity pair (its ⌥ alternate must
+    /// stay adjacent to Activity…) and opens the panel through the owner.
+    @Test func transfersItemOpensThePanel() {
+        let controller = makeController()
+        var opened = 0
+        controller.onOpenTransfers = { opened += 1 }
+        let titles = controller.menu.items.map(\.title)
+        let activity = titles.firstIndex(of: "Activity…")
+        #expect(activity.map { titles[$0 + 1] } == "Activity (Reset Layout)…")
+        #expect(activity.map { titles[$0 + 2] } == "Transfers…")
+
+        click(item(controller.menu, "Transfers…"))
+        #expect(opened == 1)
+    }
 }

@@ -56,6 +56,7 @@ final class StatusItemController: NSObject {
     /// `reset` = the Option-key alternate: open at default frame with
     /// default column widths (a factory reset of the window's layout).
     var onOpenActivity: ((_ reset: Bool) -> Void)?
+    var onOpenTransfers: (() -> Void)?
 
     private var statusMenuItem: NSMenuItem?
     private let statusRow = StatusRowView()
@@ -495,6 +496,10 @@ final class StatusItemController: NSObject {
         activityReset.isAlternate = true
         activityReset.keyEquivalentModifierMask = [.option]
 
+        let transfers = menu.addItem(withTitle: "Transfers…",
+                                     action: #selector(openTransfers), keyEquivalent: "")
+        transfers.target = self
+
         let settings = menu.addItem(withTitle: "Settings…",
                                     action: #selector(openSettings), keyEquivalent: "")
         settings.target = self
@@ -594,6 +599,10 @@ final class StatusItemController: NSObject {
 
     @objc private func openActivityReset() {
         onOpenActivity?(true)
+    }
+
+    @objc private func openTransfers() {
+        onOpenTransfers?()
     }
 
     @objc private func updateApp() {

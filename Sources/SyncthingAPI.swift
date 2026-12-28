@@ -51,6 +51,17 @@ struct SyncthingAPI: Equatable {
         return try JSONDecoder().decode(UpgradeCheckOptions.self, from: data)
     }
 
+    /// `progressUpdateIntervalS` from `/rest/config/options`: how often the
+    /// daemon emits DownloadProgress while it pulls (default 5). A value
+    /// ≤ 0 DISABLES the emitter — no download progress is ever reported —
+    /// so the transfer board must know it to tell "nothing downloading"
+    /// from "downloads are not reported".
+    func progressUpdateIntervalS() async throws -> Int {
+        struct Response: Decodable { let progressUpdateIntervalS: Int }
+        let data = try await send("/rest/config/options", method: "GET")
+        return try JSONDecoder().decode(Response.self, from: data).progressUpdateIntervalS
+    }
+
     /// `GET /rest/system/status` → this device's own ID (for filtering the local
     /// device out of the configured-devices list).
     func myID() async throws -> String {
@@ -222,8 +233,8 @@ struct SyncthingAPI: Equatable {
                           complete: files.count < (decoded.perpage ?? Self.remoteNeedPageSize))
     }
 
-    /// One file's index entry, as the activity feed needs it: authorship and
-    /// current availability.
+    /// One file's index entry, as its consumers need it: authorship, current
+    /// availability, and the size of the current version in blocks.
     struct FileStatus: Equatable {
         /// The short device id from the global entry's version, nil if absent.
         let modifiedBy: String?
@@ -232,14 +243,22 @@ struct SyncthingAPI: Equatable {
         /// from our own index, so a per-file delivery check against it is
         /// sound regardless of how large the folder's need list is.
         let availableOn: [String]
+        /// How many blocks the GLOBAL version has (`numBlocks`, which the
+        /// API adds to every file entry) — the denominator of a peer's
+        /// download progress, whose reports count blocks. nil if absent.
+        let blockCount: Int?
     }
 
-    /// `GET /rest/db/file` → authorship + availability for one path. Used by
-    /// the activity feed to resolve rows whose triggering signal names only
-    /// the path (transfer mentions, truth-seeded queue rows), and to settle
-    /// in-flight rows whose transfer ended without a witnessed confirmation.
+    /// `GET /rest/db/file` → authorship, availability, and block count for
+    /// one path. The activity feed uses it to resolve rows whose triggering
+    /// signal names only the path and to settle transfers that ended
+    /// without a witnessed confirmation; the transfer board uses the block
+    /// count to turn a peer's reported block count into a fraction.
     func fileStatus(folder: String, file: String) async throws -> FileStatus {
-        struct Info: Decodable { let modifiedBy: String? }
+        struct Info: Decodable {
+            let modifiedBy: String?
+            let numBlocks: Int?
+        }
         struct Availability: Decodable { let id: String }
         struct Response: Decodable {
             let global: Info?
@@ -250,7 +269,8 @@ struct SyncthingAPI: Equatable {
         let data = try await send("/rest/db/file?\(query)", method: "GET")
         let decoded = try JSONDecoder().decode(Response.self, from: data)
         return FileStatus(modifiedBy: decoded.global?.modifiedBy,
-                          availableOn: (decoded.availability ?? []).map(\.id))
+                          availableOn: (decoded.availability ?? []).map(\.id),
+                          blockCount: decoded.global?.numBlocks)
     }
 
     private static func encodeURLComponent(_ value: String) throws -> String {
@@ -380,6 +400,26 @@ struct SyncthingAPI: Equatable {
         return try JSONDecoder().decode([E].self, from: data)
     }
 
+    private static let isoWithFraction: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private static let isoPlain = ISO8601DateFormatter()
+
+    /// An event's `time`. The daemon emits RFC 3339 with nanosecond
+    /// fractions; `ISO8601DateFormatter` only accepts millisecond fractions,
+    /// so trim the excess digits before parsing. Falls back to the receive
+    /// time if absent or unparseable.
+    private static func eventTime(_ raw: String?) -> Date {
+        guard let raw else { return Date() }
+        let trimmed = raw.replacingOccurrences(of: #"(\.\d{1,3})\d*"#, with: "$1",
+                                               options: .regularExpression)
+        return isoWithFraction.date(from: trimmed)
+            ?? isoPlain.date(from: raw)
+            ?? Date()
+    }
+
     /// One event from the activity stream (`ActivityFeed`), decoded to a
     /// common flattened shape. Field naming differs per type —
     /// ItemStarted/ItemFinished carry the path as `item` with `action`
@@ -442,7 +482,7 @@ struct SyncthingAPI: Equatable {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             id = try container.decode(Int.self, forKey: .id)
             type = try container.decode(String.self, forKey: .type)
-            time = Self.parseTime(try? container.decode(String.self, forKey: .time))
+            time = SyncthingAPI.eventTime(try? container.decode(String.self, forKey: .time))
             if let data = try? container.nestedContainer(keyedBy: DataKeys.self, forKey: .data) {
                 folder = try? data.decodeIfPresent(String.self, forKey: .folder)
                 label = try? data.decodeIfPresent(String.self, forKey: .label)
@@ -474,25 +514,6 @@ struct SyncthingAPI: Equatable {
                 dataID = nil
             }
         }
-
-        private static let isoWithFraction: ISO8601DateFormatter = {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            return formatter
-        }()
-        private static let isoPlain = ISO8601DateFormatter()
-
-        /// The daemon emits RFC 3339 with nanosecond fractions;
-        /// `ISO8601DateFormatter` only accepts millisecond fractions, so trim
-        /// the excess digits before parsing.
-        private static func parseTime(_ raw: String?) -> Date {
-            guard let raw else { return Date() }
-            let trimmed = raw.replacingOccurrences(of: #"(\.\d{1,3})\d*"#, with: "$1",
-                                                   options: .regularExpression)
-            return isoWithFraction.date(from: trimmed)
-                ?? isoPlain.date(from: raw)
-                ?? Date()
-        }
     }
 
     /// The activity stream — long-poll semantics identical to `events`, but a
@@ -517,6 +538,105 @@ struct SyncthingAPI: Equatable {
 
     func activityEvents(since: Int, timeout: Int, limit: Int? = nil) async throws -> [ActivityEvent] {
         try await fetchEvents(ActivityEvent.self, types: Self.activityEventTypes,
+                              since: since, timeout: timeout, limit: limit)
+    }
+
+    /// One file's pull progress as the daemon's DownloadProgress reports it
+    /// (upstream `model.PullerProgress`), in BLOCKS except the two byte
+    /// fields. `total` is fixed for the pull; every block reaches done by
+    /// exactly one route — reused from an earlier temp file, copied from
+    /// the version being replaced (`copiedFromOrigin`), copied from another
+    /// file (`copiedFromElsewhere`), or pulled over the network (`pulled`).
+    /// `pulling` is the blocks still to pull (upstream's `pullNeeded`, not
+    /// requests in flight). The byte fields are the daemon's approximation
+    /// from block counts.
+    struct PullerProgress: Decodable, Equatable {
+        let total: Int
+        let reused: Int
+        let copiedFromOrigin: Int
+        let copiedFromElsewhere: Int
+        let pulled: Int
+        let pulling: Int
+        let bytesDone: Int64
+        let bytesTotal: Int64
+
+        /// Blocks this device supplied itself — no network involved.
+        var localBlocks: Int { reused + copiedFromOrigin + copiedFromElsewhere }
+        var doneBlocks: Int { localBlocks + pulled }
+        /// Average bytes per block, for turning block counts into bytes the
+        /// way the daemon does. 0 for an empty pull.
+        var bytesPerBlock: Double { total > 0 ? Double(bytesTotal) / Double(total) : 0 }
+    }
+
+    /// One event from the transfer stream (`TransferMonitor`). DownloadProgress
+    /// is unlike every other event: its `data` IS the payload — a map of
+    /// folder id → path → progress, covering EVERY file being pulled at
+    /// that moment — so it decodes to `pulls` and nothing else. The rest
+    /// flatten to the fields the board needs; FolderPaused and
+    /// DeviceDisconnected name their subject as a bare `id`, read by the
+    /// event-family prefix exactly as `Event` does.
+    struct TransferEvent: Decodable {
+        let id: Int
+        let type: String
+        /// The daemon's event time (the receive time if unparseable). Rates
+        /// are measured on it: consecutive reports' daemon times, not when
+        /// our poll happened to collect them.
+        let time: Date
+        let folder: String?
+        /// ItemFinished's `item`.
+        let path: String?
+        let device: String?
+        /// DownloadProgress: folder id → path → progress, every active pull.
+        let pulls: [String: [String: PullerProgress]]?
+        /// RemoteDownloadProgress: the device's full state map for `folder` —
+        /// path → how many blocks of it the device holds in its temp file.
+        let peerBlocks: [String: Int]?
+
+        private enum CodingKeys: String, CodingKey { case id, type, time, data }
+        private enum DataKeys: String, CodingKey {
+            case folder, item, device, state
+            case bareID = "id"
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(Int.self, forKey: .id)
+            type = try container.decode(String.self, forKey: .type)
+            time = SyncthingAPI.eventTime(try? container.decode(String.self, forKey: .time))
+            if type == "DownloadProgress" {
+                pulls = try? container.decode([String: [String: PullerProgress]].self,
+                                              forKey: .data)
+                folder = nil; path = nil; device = nil; peerBlocks = nil
+            } else if let data = try? container.nestedContainer(keyedBy: DataKeys.self,
+                                                                 forKey: .data) {
+                let bareID = try? data.decodeIfPresent(String.self, forKey: .bareID)
+                folder = (try? data.decodeIfPresent(String.self, forKey: .folder))
+                    ?? (type.hasPrefix("Folder") ? bareID : nil)
+                path = try? data.decodeIfPresent(String.self, forKey: .item)
+                device = (try? data.decodeIfPresent(String.self, forKey: .device))
+                    ?? (type.hasPrefix("Device") ? bareID : nil)
+                peerBlocks = try? data.decodeIfPresent([String: Int].self, forKey: .state)
+                pulls = nil
+            } else {
+                folder = nil; path = nil; device = nil; pulls = nil; peerBlocks = nil
+            }
+        }
+    }
+
+    /// The transfer stream — its own filter, so its own subscription, owned
+    /// by `TransferMonitor` and alive only while a transfer view is wanted.
+    /// DownloadProgress (this device's pulls) and RemoteDownloadProgress
+    /// (peers' pulls of our files) are the two snapshot sources;
+    /// ItemFinished ends a download without waiting for the next snapshot;
+    /// DeviceDisconnected and FolderPaused end uploads whose peer will never
+    /// send a closing report; ConfigSaved refreshes names and the reporting
+    /// interval.
+    static let transferEventTypes = ["DownloadProgress", "RemoteDownloadProgress",
+                                     "ItemFinished", "DeviceDisconnected",
+                                     "FolderPaused", "ConfigSaved"]
+
+    func transferEvents(since: Int, timeout: Int, limit: Int? = nil) async throws -> [TransferEvent] {
+        try await fetchEvents(TransferEvent.self, types: Self.transferEventTypes,
                               since: since, timeout: timeout, limit: limit)
     }
 
