@@ -3,6 +3,22 @@
     <channel>
         <title>SyncthingMenu</title>
         <item>
+            <title>1.0.3</title>
+            <pubDate>Thu, 31 Dec 2026 20:37:56 +0000</pubDate>
+            <sparkle:version>114</sparkle:version>
+            <sparkle:shortVersionString>1.0.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:releaseNotesLink>https://gtunes-dev.github.io/syncthing-menu/SyncthingMenu-1.0.3.md</sparkle:releaseNotesLink>
+            <enclosure url="https://gtunes-dev.github.io/syncthing-menu/SyncthingMenu-1.0.3.zip" length="3700696" type="application/octet-stream" sparkle:edSignature="usRRWJgCZS6jAPU5OmDu2fFGKURLx67qSdHDeU65d4LnLu01x0xtzY7V94qf4qtczT3D3IyXgeIPUMgTsNdRAg=="/>
+            <sparkle:deltas>
+                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu114-111.delta" sparkle:deltaFrom="111" length="1170194" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="bfj4nXvlgTeGI3Vx+vuP1n236lOc5D5uvkMTIY4pYUyAUYGqwExzbxRcKBkKcZKuYL0yBRE3SzeFWnS0JjWiDg=="/>
+                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu114-109.delta" sparkle:deltaFrom="109" length="1173182" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="uon7GTc5Vwz+VDwpXhck9Da5aaJglmiY9dLetBdk0kAnkBpPNlmLWUOa3nwZ2FzeS0m1JwVxR3OpNxba3zHTBg=="/>
+                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu114-104.delta" sparkle:deltaFrom="104" length="1314454" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Z5xLSPbqPotzLXJIkyDB/huHzL9hQwqNgwGE2ieSp2jfwYQxR1RphxvlffzDxx5RZOkwLgaCfTCgrJfYQVBNDA=="/>
+                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu114-102.delta" sparkle:deltaFrom="102" length="1314414" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="gahiScg4Eq3BBk7VKLZ6G9AiaRqHNXEBoXCCpIE2hT8F3tuiBUtucO5OqScS0LDNyaABoURuDTljKX2hvvz8CA=="/>
+                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu114-100.delta" sparkle:deltaFrom="100" length="1371898" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="r1IfsmedvbHtygTIyNzhaL5iKK9FIsfaqtSwBB5oJT/iVHcWDHAYTjDJCbplzaQrJvrc6Mzps/O+s8KJbbKRDg=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>1.0.2</title>
             <pubDate>Fri, 02 Oct 2026 17:19:06 +0000</pubDate>
             <sparkle:version>111</sparkle:version>
@@ -32,22 +48,6 @@
                 <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu109-100.delta" sparkle:deltaFrom="100" length="306114" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="fyhWPIpQH1JnZaECEmnS9OsXhizaRFU7LHDVQ9Y1zPo9s2du1rdF86HDjsyn/Cf+KKY3Z2+Cg7Q1CHXu8Mj8Aw=="/>
                 <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu109-94.delta" sparkle:deltaFrom="94" length="402202" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="P0sQKjTJxFxyeyT8VePvVJ1Nwc51gGXivupU0JlVw5EgLEJMYzcWzIJWTUo/OSDduHp9YGKsknTFzENjILZ9Ag=="/>
                 <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu109-91.delta" sparkle:deltaFrom="91" length="443578" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="KxKLIRVz/SDcyfh092lOqhFvSfK8ghEU4Ho9DZw8UtEXU3msHnqdRR5dfiqqq6wlxdbexPuTn/ZL5T+OSuaCAw=="/>
-            </sparkle:deltas>
-        </item>
-        <item>
-            <title>1.0.0</title>
-            <pubDate>Tue, 08 Sep 2026 04:27:35 +0000</pubDate>
-            <sparkle:version>104</sparkle:version>
-            <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <sparkle:releaseNotesLink>https://gtunes-dev.github.io/syncthing-menu/SyncthingMenu-1.0.0.md</sparkle:releaseNotesLink>
-            <enclosure url="https://gtunes-dev.github.io/syncthing-menu/SyncthingMenu-1.0.0.zip" length="3619050" type="application/octet-stream" sparkle:edSignature="RqUUJtvAniBtjEG2yN6Iahv7GfDSOsb5UwFM3w81cfQPBuSC3Cqpt+Yvof5zvf9KF3C6e4HKlAbyxud59oDqCQ=="/>
-            <sparkle:deltas>
-                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu104-102.delta" sparkle:deltaFrom="102" length="13534" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="bouJWZWbdcbN6zCBUgF96lfnnivYk6ob/S630IPZ/mMoqD00TsSksh8ziltzvp+V0Oe2dH8RePvIST6xBZ58BA=="/>
-                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu104-100.delta" sparkle:deltaFrom="100" length="198974" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="wsNHA6Yz9OGOcQSK7j5m9CyzP+TchGN9/ctkYQXFJCM5OrOOW97MqKGdl/Uhct1EzjggD3fZ/3B2oWN+ZI/UDQ=="/>
-                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu104-94.delta" sparkle:deltaFrom="94" length="301642" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="j4BLBcAnyBeNyklmxcffsnN5kaqkBWWqxn+HkPw/qyKWc3HQYAnrMiGMJ8W7ZWqjlZZ1y4UUaJn0W9oYwFaSAA=="/>
-                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu104-91.delta" sparkle:deltaFrom="91" length="352974" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="+3n2cp5ph0WKllpjZGMuy4hT1ebhRjHt5nT7bTwQKSVJKljlgOOgzJ3lpi+sLkg2FxZZOTDbtaQQLoa4awLpDQ=="/>
-                <enclosure url="https://gtunes-dev.github.io/syncthing-menu/Syncthing%20Menu104-88.delta" sparkle:deltaFrom="88" length="402986" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977840" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="yf3a24jO7u0m1Jw3nzbUteyFMrJ5UwmvR2rgzvoZveB5QRRB6draQSluPjUOhygbKjUt5SW8DERInrLvfPuAAg=="/>
             </sparkle:deltas>
         </item>
     </channel>
