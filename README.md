@@ -219,7 +219,7 @@ Sources/                 Swift sources, asset catalog, and the layered app icon
 Tests/                   Unit + integration tests (Swift Testing; run with Scripts/test.sh)
 Config/                  Info.plist + entitlements (referenced via build settings)
 Scripts/                 test.sh, release + notarization, icon and dev helpers
-design/                  Icon and logo design sources
+design/                  Syncthing logo reference
 docs/                    Screenshots used by this README
 .github/workflows/       ci.yml (build + tests), release.yml, soak-build.yml
 SyncthingMenu.xcodeproj  App + test targets

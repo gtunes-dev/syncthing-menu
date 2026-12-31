@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Syncthing Menu has a new app icon that is easier to tell apart from Syncthing's.
+
 ## [1.0.2] - 2026-10-02
 
 Syncthing Menu is now signed with a renewed Apple developer certificate. Nothing else has changed.

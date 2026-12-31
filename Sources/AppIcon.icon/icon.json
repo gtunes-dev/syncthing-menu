@@ -1,51 +1,75 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.14510,0.65882,0.82745,1.00000",
-      "srgb:0.06275,0.43137,0.73725,1.00000"
+      "display-p3:0.20000,0.42000,0.86000,1.00000",
+      "display-p3:0.09000,0.16000,0.45000,1.00000"
     ]
   },
   "groups" : [
     {
       "layers" : [
         {
-          "fill" : {
-            "solid" : "extended-gray:0.50000,1.00000"
-          },
-          "image-name" : "4-rows-quiet.svg",
-          "name" : "4-rows-quiet"
-        },
-        {
-          "fill" : {
-            "solid" : "extended-gray:0.25000,1.00000"
-          },
-          "image-name" : "3-row-highlight.svg",
-          "name" : "3-row-highlight"
-        },
-        {
-          "fill" : {
-            "solid" : "extended-gray:0.75000,1.00000"
-          },
-          "glass" : true,
-          "image-name" : "2-panel.svg",
-          "name" : "2-panel",
-          "opacity" : 0.95
-        },
-        {
-          "glass" : true,
-          "hidden" : false,
+          "fill-specializations" : [
+            {
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
           "image-name" : "1-mark.svg",
           "name" : "1-mark"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "image-name" : "2-label.svg",
+          "name" : "2-label"
+        },
+        {
+          "fill" : {
+            "solid" : "display-p3:0.10000,0.52000,0.88000,1.00000"
+          },
+          "image-name" : "3-selection.svg",
+          "name" : "3-selection"
+        },
+        {
+          "fill" : {
+            "solid" : "srgb:0.70000,0.74000,0.80000,1.00000"
+          },
+          "image-name" : "4-rows.svg",
+          "name" : "4-rows"
+        },
+        {
+          "fill" : {
+            "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+          },
+          "glass" : true,
+          "image-name" : "5-panel.svg",
+          "name" : "5-panel",
+          "opacity" : 0.97
         }
       ],
       "lighting" : "combined",
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.6
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.2
       }
     }
   ],
