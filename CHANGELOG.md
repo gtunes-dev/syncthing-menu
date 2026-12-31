@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-31
+
 ### Changed
 - Syncthing Menu has a new app icon that is easier to tell apart from Syncthing's.
 
